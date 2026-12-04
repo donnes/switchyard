@@ -71,7 +71,7 @@ final class Launcher {
                     }
                     // Ardia isn't reachable or refused: open it anyway and let Ardia pick the profile.
                     self.run(.open(link: link, app: plan.app, activate: activate)) { second in
-                        done(second ?? "\(failure) Opened with Ardia's own routing instead.")
+                        done(second ?? "\(failure) Opened in Ardia without choosing a profile.")
                     }
                 }
             }

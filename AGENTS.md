@@ -79,7 +79,7 @@ Switchyard follows macOS. It targets macOS 26, which gives system controls Liqui
 - Complexity belongs at the boundary. Browser quirks stay in `Browsers` and `LaunchPlan`, Ardia's protocol in `ArdiaControl`; the router and views stay simple.
 - Prefer inferred types. No force unwraps or `try!` on user or disk input.
 - Default to no comment. Write one for a constraint, an external quirk or an invariant the code can't show, in a line or two.
-- A problem message says what happened and what Switchyard did instead, like "Opened with Ardia's own routing instead."
+- A problem message says what happened and what Switchyard did instead, like "Opened in Ardia without choosing a profile."
 
 ## Pull requests
 
