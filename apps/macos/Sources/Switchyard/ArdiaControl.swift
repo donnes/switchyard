@@ -8,6 +8,8 @@ enum ArdiaControl {
         let description: String
         /// Ardia isn't ready: nothing listens on the socket yet, or it dropped us before `hello` finished.
         var unreachable = false
+        /// Ardia took the connection but didn't answer `hello` in time, usually because it's busy.
+        var busy = false
         /// Ardia refused because it has no window yet, which the reopen request makes it open.
         var noWindow = false
         /// Ardia got the whole `apply` and didn't answer. It may have opened the tab.
@@ -20,8 +22,9 @@ enum ArdiaControl {
     }
 
     /// Blocking, with a short timeout per step. Call it off the main thread.
-    /// Retries while Ardia is still starting (no socket for up to `waitForSocket`) or still opening the
-    /// window it was asked for (no-window refusals for up to 2 s). Any other failure throws at once.
+    /// Retries while Ardia is still starting (no socket for up to `waitForSocket`), busy (no `hello` reply
+    /// for up to 3 s) or still opening the window it was asked for (no-window refusals for up to 2 s).
+    /// Any other failure throws at once.
     static func open(_ link: URL, profileID: String, activate: Bool, waitForSocket: Duration = .zero, timeout: TimeInterval = 1.5) throws {
         let start = ContinuousClock.now
         while true {
@@ -33,6 +36,7 @@ enum ArdiaControl {
             } catch let failure as Failure {
                 let waited = ContinuousClock.now - start
                 let retry = failure.unreachable ? waited < waitForSocket
+                    : failure.busy ? waited < max(waitForSocket, .seconds(3))
                     : failure.noWindow ? waited < max(waitForSocket, .seconds(2))
                     : false
                 guard retry else { throw failure }
@@ -102,8 +106,8 @@ enum ArdiaControl {
         var line = try JSONSerialization.data(withJSONObject: ["id": id, "method": method, "params": params])
         line.append(UInt8(ascii: "\n"))
         let written = line.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
-        // Losing Ardia during `hello` means it's still starting, so that's worth a retry. A lost `apply` reply
-        // isn't: Ardia may already have opened the tab, so it's reported as unconfirmed instead.
+        // `hello` opens nothing, so a lost or late `hello` is worth a retry. A lost `apply` reply isn't:
+        // Ardia may already have opened the tab, so it's reported as unconfirmed instead.
         let starting = method == "hello"
         guard written == line.count else { throw Failure(description: "Lost the connection to Ardia.", unreachable: starting) }
 
@@ -122,7 +126,7 @@ enum ArdiaControl {
             let count = read(fd, &chunk, chunk.count)
             guard count > 0 else {
                 let what = count == 0 ? "Ardia closed the connection before answering \(method)." : "Ardia didn't answer \(method) in time."
-                throw Failure(description: what, unreachable: starting, unconfirmed: method == "apply")
+                throw Failure(description: what, unreachable: starting && count == 0, busy: starting && count < 0, unconfirmed: method == "apply")
             }
             buffer.append(contentsOf: chunk[0..<count])
         }

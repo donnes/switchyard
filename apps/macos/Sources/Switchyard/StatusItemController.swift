@@ -55,6 +55,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(disabled: "Config problem: \(error)")
             menu.addItem(.separator())
         }
+        if let problem = app.recent.first?.problem {
+            menu.addItem(disabled: "Last link: \(problem)")
+            menu.addItem(.separator())
+        }
 
         if AppCatalog.isDefaultBrowser {
             menu.addItem(disabled: "Switchyard is your default browser")
@@ -71,9 +75,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 let item = action("\(entry.source) → \(entry.destination)", #selector(copyLink(_:)))
                 item.toolTip = [entry.link.absoluteString, entry.problem].compactMap { $0 }.joined(separator: "\n")
                 item.representedObject = entry.link
-                if entry.problem != nil {
-                    item.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Problem")
-                }
                 menu.addItem(item)
             }
         }
