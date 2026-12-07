@@ -52,10 +52,11 @@ struct RuleEditor: View {
                 }
 
                 Section {
-                    TextField("Patterns", text: $patterns, prompt: Text("Any link"), axis: .vertical)
-                        .lineLimit(2...8)
-                        .labelsHidden()
+                    TextEditor(text: $patterns)
                         .font(.body.monospaced())
+                        .autocorrectionDisabled()
+                        .scrollContentBackground(.hidden)
+                        .frame(height: 96)
                 } header: {
                     Text("Links")
                 } footer: {
@@ -63,7 +64,7 @@ struct RuleEditor: View {
                         if let patternError {
                             Text(patternError).foregroundStyle(.red)
                         }
-                        Text("One per line. Any of them fits. `github.com` covers its subdomains, `github.com/acme` covers everything under it, `*` matches anything, and `regex:` starts a regular expression.")
+                        Text("One per line. Any of them fits, and none means any link. `github.com` covers its subdomains, `github.com/acme` covers everything under it, `*` matches anything, and `regex:` starts a regular expression.")
                             .foregroundStyle(.secondary)
                     }
                 }
